@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "docrag"
+version = "0.1.0"
+description = "A compact, evaluable, citation-first RAG toolkit with hybrid retrieval and an offline baseline."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Chenglin Du", email = "dclls@foxmail.com" }]
+keywords = ["rag", "retrieval", "bm25", "rrf", "rerank", "fastapi", "chinese"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+]
+dependencies = ["numpy>=1.24", "fastapi>=0.110", "pydantic>=2.5", "uvicorn>=0.27"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4", "httpx>=0.26"]
+
+[project.scripts]
+docrag = "docrag.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["docrag*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
