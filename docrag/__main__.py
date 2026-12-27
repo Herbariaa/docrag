@@ -8,23 +8,52 @@ import sys
 from pathlib import Path
 
 from .evaluation import evaluate_pipeline, load_eval_set
+from .index import LexicalReranker
 from .loaders import load_corpus
 from .pipeline import RagPipeline
 
+_EMBEDDER_MODELS = {"hash": None, "bge-small": "BAAI/bge-small-zh-v1.5"}
+_RERANKER_MODELS = {"lexical": None, "bge-base": "BAAI/bge-reranker-base"}
 
-def _build_pipeline(corpus: str, *, use_llm: bool) -> RagPipeline:
-    pipeline = RagPipeline()
+
+def _build_pipeline(
+    corpus: str,
+    *,
+    embedder: str = "hash",
+    reranker: str = "lexical",
+    device: str | None = None,
+) -> RagPipeline:
+    if embedder not in _EMBEDDER_MODELS:
+        raise SystemExit(f"未知 embedder：{embedder}（可选：{', '.join(_EMBEDDER_MODELS)}）")
+    if reranker not in _RERANKER_MODELS:
+        raise SystemExit(f"未知 reranker：{reranker}（可选：{', '.join(_RERANKER_MODELS)}）")
+    embedding_backend = None
+    reranker_backend = None
+    if embedder != "hash" or reranker != "lexical":
+        from .neural import CrossEncoderReranker, SentenceTransformerEmbedder
+
+        if embedder != "hash":
+            embedding_backend = SentenceTransformerEmbedder(
+                _EMBEDDER_MODELS[embedder], device=device
+            )
+        if reranker != "lexical":
+            reranker_backend = CrossEncoderReranker(_RERANKER_MODELS[reranker], device=device)
+    pipeline = RagPipeline(
+        embedder=embedding_backend,
+        reranker=reranker_backend or LexicalReranker(),
+    )
     documents = load_corpus(corpus)
     chunk_count = pipeline.index(documents)
     print(
-        f"indexed {len(documents)} documents into {chunk_count} chunks from {corpus}",
+        f"indexed {len(documents)} documents into {chunk_count} chunks from {corpus} "
+        f"(embedder={embedder}, reranker={reranker})",
         file=sys.stderr,
     )
     return pipeline
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="docrag", description="Offline RAG toolkit")
+    parser = argparse.ArgumentParser(prog="docrag", description="Evaluable RAG toolkit")
     sub = parser.add_subparsers(dest="command", required=True)
 
     ask = sub.add_parser("ask", help="ask a question against a local corpus")
@@ -33,16 +62,27 @@ def main(argv: list[str] | None = None) -> int:
     ask.add_argument("--top-k", type=int, default=5)
     ask.add_argument("--mode", choices=["hybrid", "bm25", "vector"], default="hybrid")
     ask.add_argument("--no-rerank", action="store_true")
+    ask.add_argument("--embedder", choices=list(_EMBEDDER_MODELS), default="hash")
+    ask.add_argument("--reranker", choices=list(_RERANKER_MODELS), default="lexical")
+    ask.add_argument("--device", default=None, help="torch device, e.g. mps / cpu / cuda")
     ask.add_argument("--json", action="store_true")
 
     evaluate = sub.add_parser("eval", help="run the retrieval evaluation suite")
     evaluate.add_argument("--corpus", default="data/corpus")
     evaluate.add_argument("--eval-set", default="data/eval_set.jsonl")
     evaluate.add_argument("--output", default="")
+    evaluate.add_argument("--embedder", choices=list(_EMBEDDER_MODELS), default="hash")
+    evaluate.add_argument("--reranker", choices=list(_RERANKER_MODELS), default="lexical")
+    evaluate.add_argument("--device", default=None, help="torch device, e.g. mps / cpu / cuda")
 
     args = parser.parse_args(argv)
+    pipeline = _build_pipeline(
+        args.corpus,
+        embedder=args.embedder,
+        reranker=args.reranker,
+        device=args.device,
+    )
     if args.command == "ask":
-        pipeline = _build_pipeline(args.corpus, use_llm=False)
         result = pipeline.answer(
             args.question,
             top_k=args.top_k,
@@ -60,9 +100,16 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"[{citation.index}] {citation.title}{heading} ({citation.chunk_id})")
         return 0
 
-    pipeline = _build_pipeline(args.corpus, use_llm=False)
     rows = load_eval_set(args.eval_set)
-    report = evaluate_pipeline(pipeline, rows)
+    report = evaluate_pipeline(
+        pipeline,
+        rows,
+        meta={
+            "embedder": args.embedder,
+            "reranker": args.reranker,
+            "device": args.device or "auto",
+        },
+    )
     text = json.dumps(report, ensure_ascii=False, indent=2)
     print(text)
     if args.output:
