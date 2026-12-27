@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- [ ] Answer-level evaluation: citation correctness, refusal rate and faithfulness (#3)
+- [ ] FAISS / Milvus index adapters for larger corpora (#4)
+
 ## v0.2.0 — 2026-12-27
 
 ### Added
