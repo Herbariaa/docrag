@@ -175,6 +175,7 @@ class HybridRetriever:
         rrf_k: int = 60,
         bm25_weight: float = 1.0,
         vector_weight: float = 1.0,
+        index_backend: str = "numpy",
     ) -> None:
         if rrf_k <= 0:
             raise ValueError("rrf_k must be positive")
@@ -188,8 +189,15 @@ class HybridRetriever:
             f"{chunk.title} {chunk.heading_path} {chunk.text}" if chunk.heading_path else f"{chunk.title} {chunk.text}"
             for chunk in self.chunks
         ]
+        if index_backend not in {"numpy", "faiss"}:
+            raise ValueError("index_backend 只能是 numpy 或 faiss")
         self._bm25 = BM25Index().fit([tokenize(text) for text in indexed_texts])
-        self._vector = VectorIndex(embedder).fit(indexed_texts)
+        if index_backend == "faiss":
+            from .faiss_index import FAISSVectorIndex
+
+            self._vector = FAISSVectorIndex(embedder).fit(indexed_texts)
+        else:
+            self._vector = VectorIndex(embedder).fit(indexed_texts)
 
     def _hits(self, ranked: list[tuple[int, float]], channel: str) -> list[SearchHit]:
         hits = []
