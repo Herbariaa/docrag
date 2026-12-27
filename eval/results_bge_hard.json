@@ -1,0 +1,38 @@
+{
+  "queries": 12,
+  "results": {
+    "bm25": {
+      "recall@1": 0.5833,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 0.7639,
+      "avg_latency_ms": 0.048
+    },
+    "vector": {
+      "recall@1": 0.6667,
+      "recall@3": 0.9167,
+      "recall@5": 0.9167,
+      "mrr": 0.7778,
+      "avg_latency_ms": 34.573
+    },
+    "hybrid": {
+      "recall@1": 0.9167,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 0.9444,
+      "avg_latency_ms": 6.815
+    },
+    "hybrid+rerank": {
+      "recall@1": 0.75,
+      "recall@3": 0.8333,
+      "recall@5": 0.9167,
+      "mrr": 0.8125,
+      "avg_latency_ms": 581.35
+    }
+  },
+  "config": {
+    "embedder": "bge-small",
+    "reranker": "bge-base",
+    "device": "mps"
+  }
+}

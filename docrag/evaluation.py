@@ -75,10 +75,13 @@ def evaluate_pipeline(
         ("hybrid", False),
         ("hybrid", True),
     ),
+    meta: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Evaluate several retriever variants on the same qrels."""
     max_k = max(ks)
     report: dict[str, Any] = {"queries": len(samples), "results": {}}
+    if meta:
+        report["config"] = meta
     for mode, rerank in modes:
         hits_by_query: list[list[SearchHit]] = []
         latencies: list[float] = []

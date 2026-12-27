@@ -2,7 +2,7 @@
 
 面向中文文档的检索增强问答（RAG）工具包，包含文档加载与分块、BM25 与向量混合检索、RRF 融合、重排接口、带引用的回答，以及 FastAPI 服务和一套检索评测脚本。
 
-默认配置不依赖外部模型或 API Key，安装后即可用仓库自带的示例语料运行。
+默认配置不依赖外部模型或 API Key，安装后即可用仓库自带的示例语料运行；同时提供可选的 BGE 语义向量与 cross-encoder 重排接入。
 
 > `data/corpus/` 中的文档和查询是为本项目编写的合成示例，不来自任何真实机构。仓库中的评测数字只用于验证当前实现和做回归对比。
 
@@ -160,16 +160,64 @@ tests/              16 个单元/接口测试
 
 复现命令：`docrag eval --eval-set data/eval_set_hard.jsonl`。原始数值见 [`eval/results_hard.json`](eval/results_hard.json) 与 [`eval/results_standard.json`](eval/results_standard.json)。
 
+## 可选：BGE 语义向量与 cross-encoder 重排
+
+安装可选依赖后，可以把默认的特征哈希向量替换为中文语义 embedding，并在第二阶段使用 cross-encoder 重排：
+
+```bash
+pip install -e ".[neural]"
+
+# 语义向量 + BGE 重排
+docrag eval --eval-set data/eval_set_hard.jsonl \
+  --embedder bge-small --reranker bge-base --device mps \
+  --output eval/results_bge_hard.json
+
+# 语义向量 + 词面重排基线
+docrag eval --eval-set data/eval_set_hard.jsonl \
+  --embedder bge-small --reranker lexical --device mps
+```
+
+模型：`BAAI/bge-small-zh-v1.5` 与 `BAAI/bge-reranker-base`；`--embedder` 可选 `hash` / `bge-small`，`--reranker` 可选 `lexical` / `bge-base`。不安装可选依赖时，默认离线路径与测试不受影响。
+
+### 改写集（12 条）上的 A/B 结果
+
+环境：Apple M4 Pro（MPS）/ Python 3.12.8 / sentence-transformers 6.3.0。原始 JSON 见 [`eval/results_bge_hard.json`](eval/results_bge_hard.json) 与 [`eval/results_hard.json`](eval/results_hard.json)。
+
+| 配置 | Recall@1 | Recall@3 | Recall@5 | MRR | 平均检索耗时 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| BM25 | 0.5833 | 1.0000 | 1.0000 | 0.7639 | 0.048 ms |
+| 哈希向量 | 0.4167 | 0.7500 | 0.8333 | 0.5903 | 0.039 ms |
+| 哈希混合（RRF） | 0.5833 | 0.8333 | 1.0000 | 0.7500 | 0.080 ms |
+| 哈希混合 + 词面重排 | 0.5833 | 0.9167 | 1.0000 | 0.7569 | 1.288 ms |
+| BGE 向量 | 0.6667 | 0.9167 | 0.9167 | 0.7778 | 34.573 ms |
+| **BGE 混合（RRF）** | **0.9167** | **1.0000** | **1.0000** | **0.9444** | 6.815 ms |
+| BGE 混合 + bge-reranker-base | 0.7500 | 0.8333 | 0.9167 | 0.8125 | 581.350 ms |
+
+### 标准集（26 条）上的 A/B 结果
+
+| 配置 | Recall@1 | Recall@3 | Recall@5 | MRR | 平均检索耗时 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| BM25 / 哈希混合 | 0.9615 | 1.0000 | 1.0000 | 0.9808 | 0.044–0.085 ms |
+| BGE 向量 | 0.9231 | 1.0000 | 1.0000 | 0.9551 | 12.538 ms |
+| BGE 混合（RRF） | 0.9615 | 1.0000 | 1.0000 | 0.9808 | 5.103 ms |
+| BGE 混合 + bge-reranker-base | 0.9615 | 1.0000 | 1.0000 | 0.9808 | 273.026 ms |
+
+怎么读这组结果：
+
+1. 在口语化改写的困难集上，BGE 混合检索把 Recall@1 从 0.5833 提到 0.9167，MRR 从 0.7500 提到 0.9444；标准集本身已接近饱和，提升空间有限。
+2. `bge-reranker-base` 在这 12 条合成查询上没有带来提升，Recall@3 反而从 1.0000 降到 0.8333，延迟增加明显。因此当前默认仍使用词面重排；cross-encoder 需要更大、更贴近真实文档的评测集再决定是否启用。
+3. 样本只有 12 / 26 条，以上差异仅作方向性参考，不能做显著性结论。耗时包含首次模型加载与 MPS 预热的影响，不代表服务器性能；同一模型下重复运行会略有波动。
+
 ## 设计说明
 
-- 向量通道使用 `HashingEmbedder`：中文 bigram 与英文词的 TF-IDF 符号哈希，2048 维、L2 归一化。它的目的是让混合检索和评测流程在没有 GPU、没有模型下载、没有 API Key 的环境下也能完整运行。替换成其他 embedding 时，实现相同的 `fit / embed / embed_query` 即可。
+- 默认向量通道使用 `HashingEmbedder`：中文 bigram 与英文词的 TF-IDF 符号哈希，2048 维、L2 归一化。它的目的是让混合检索和评测流程在没有 GPU、没有模型下载、没有 API Key 的环境下也能完整运行。替换成其他 embedding 时，实现相同的 `fit / embed / embed_query` 即可。
 - 分块默认 `max_chars=420, overlap=60`。标题层级作为语义边界，超长章节按句切分，并携带上一窗口的尾部整句作为重叠。
 - `LexicalReranker` 是基线重排器，不等同于 cross-encoder。它的分数由词项覆盖率（0.42）、bigram 覆盖率（0.28）、标题覆盖率（0.18）和精确短语命中（0.12）组成，在纯同义改写上效果有限。
 - 未实现：OCR 与版面解析、持久化向量库（FAISS / Milvus）、多租户与鉴权、流式输出、并发压测、答案级评测。
 
 ## Roadmap
 
-- [ ] 接入 BGE / M3E embedding 与 bge-reranker，在现有评测集上做 A/B 对比
+- [x] 接入 BGE embedding 与 bge-reranker，在现有评测集上完成 A/B 对比（v0.2.0）
 - [ ] FAISS / Milvus 索引适配与 JSON 持久化
 - [ ] PDF 版面解析接入，将图表单独归档为可检索单元
 - [ ] 答案级评测：引用正确率、拒答率、忠实度
