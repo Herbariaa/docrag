@@ -22,6 +22,7 @@ def _build_pipeline(
     embedder: str = "hash",
     reranker: str = "lexical",
     device: str | None = None,
+    index_backend: str = "numpy",
 ) -> RagPipeline:
     if embedder not in _EMBEDDER_MODELS:
         raise SystemExit(f"未知 embedder：{embedder}（可选：{', '.join(_EMBEDDER_MODELS)}）")
@@ -41,6 +42,7 @@ def _build_pipeline(
     pipeline = RagPipeline(
         embedder=embedding_backend,
         reranker=reranker_backend or LexicalReranker(),
+        index_backend=index_backend,
     )
     documents = load_corpus(corpus)
     chunk_count = pipeline.index(documents)
@@ -65,6 +67,7 @@ def main(argv: list[str] | None = None) -> int:
     ask.add_argument("--embedder", choices=list(_EMBEDDER_MODELS), default="hash")
     ask.add_argument("--reranker", choices=list(_RERANKER_MODELS), default="lexical")
     ask.add_argument("--device", default=None, help="torch device, e.g. mps / cpu / cuda")
+    ask.add_argument("--index-backend", choices=["numpy", "faiss"], default="numpy")
     ask.add_argument("--json", action="store_true")
 
     evaluate = sub.add_parser("eval", help="run the retrieval evaluation suite")
@@ -74,6 +77,7 @@ def main(argv: list[str] | None = None) -> int:
     evaluate.add_argument("--embedder", choices=list(_EMBEDDER_MODELS), default="hash")
     evaluate.add_argument("--reranker", choices=list(_RERANKER_MODELS), default="lexical")
     evaluate.add_argument("--device", default=None, help="torch device, e.g. mps / cpu / cuda")
+    evaluate.add_argument("--index-backend", choices=["numpy", "faiss"], default="numpy")
 
     args = parser.parse_args(argv)
     pipeline = _build_pipeline(
@@ -81,6 +85,7 @@ def main(argv: list[str] | None = None) -> int:
         embedder=args.embedder,
         reranker=args.reranker,
         device=args.device,
+        index_backend=args.index_backend,
     )
     if args.command == "ask":
         result = pipeline.answer(
@@ -108,6 +113,7 @@ def main(argv: list[str] | None = None) -> int:
             "embedder": args.embedder,
             "reranker": args.reranker,
             "device": args.device or "auto",
+            "index_backend": args.index_backend,
         },
     )
     text = json.dumps(report, ensure_ascii=False, indent=2)

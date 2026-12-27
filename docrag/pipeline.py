@@ -31,10 +31,14 @@ class RagPipeline:
         top_k: int = 5,
         max_chars: int = 420,
         overlap: int = 60,
+        index_backend: str = "numpy",
     ) -> None:
+        if index_backend not in {"numpy", "faiss"}:
+            raise ValueError("index_backend 只能是 numpy 或 faiss")
         self.embedder = embedder or HashingEmbedder()
         self.reranker = reranker or LexicalReranker()
         self.llm = llm
+        self.index_backend = index_backend
         self.top_k = top_k
         self.max_chars = max_chars
         self.overlap = overlap
@@ -46,7 +50,10 @@ class RagPipeline:
             list(documents), max_chars=self.max_chars, overlap=self.overlap
         )
         self.retriever = HybridRetriever(
-            chunks, embedder=self.embedder, reranker=self.reranker
+            chunks,
+            embedder=self.embedder,
+            reranker=self.reranker,
+            index_backend=self.index_backend,
         )
         return len(chunks)
 

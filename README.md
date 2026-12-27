@@ -208,17 +208,31 @@ docrag eval --eval-set data/eval_set_hard.jsonl \
 2. `bge-reranker-base` 在这 12 条合成查询上没有带来提升，Recall@3 反而从 1.0000 降到 0.8333，延迟增加明显。因此当前默认仍使用词面重排；cross-encoder 需要更大、更贴近真实文档的评测集再决定是否启用。
 3. 样本只有 12 / 26 条，以上差异仅作方向性参考，不能做显著性结论。耗时包含首次模型加载与 MPS 预热的影响，不代表服务器性能；同一模型下重复运行会略有波动。
 
+## 可选：FAISS 向量索引
+
+安装可选依赖后可以把 numpy 矩阵换成 FAISS：
+
+```bash
+pip install -e ".[faiss]"
+
+docrag eval --eval-set data/eval_set_hard.jsonl \
+  --index-backend faiss --output eval/results_faiss_hard.json
+```
+
+`FAISSVectorIndex` 支持 `flat`（`IndexFlatIP`）与 `ivf`（`IndexIVFFlat`），接口与 `VectorIndex` 一致，`HybridRetriever` / `RagPipeline` 只需传入 `index_backend="faiss"`。在 12 条改写集、40 个 chunk 的规模下，FAISS 与 numpy 后端的检索指标完全一致（例如 hybrid R@1 0.5833、MRR 0.7500）；向量单路平均延迟从 0.039 ms 变为 0.132 ms，因为数据量太小、FAISS 调用开销占主导。它的价值在于更大语料下的 ANN 索引，而不是当前 40 个 chunk 的演示规模。原始结果见 [`eval/results_faiss_hard.json`](eval/results_faiss_hard.json)。
+
 ## 设计说明
 
 - 默认向量通道使用 `HashingEmbedder`：中文 bigram 与英文词的 TF-IDF 符号哈希，2048 维、L2 归一化。它的目的是让混合检索和评测流程在没有 GPU、没有模型下载、没有 API Key 的环境下也能完整运行。替换成其他 embedding 时，实现相同的 `fit / embed / embed_query` 即可。
 - 分块默认 `max_chars=420, overlap=60`。标题层级作为语义边界，超长章节按句切分，并携带上一窗口的尾部整句作为重叠。
 - `LexicalReranker` 是基线重排器，不等同于 cross-encoder。它的分数由词项覆盖率（0.42）、bigram 覆盖率（0.28）、标题覆盖率（0.18）和精确短语命中（0.12）组成，在纯同义改写上效果有限。
-- 未实现：OCR 与版面解析、持久化向量库（FAISS / Milvus）、多租户与鉴权、流式输出、并发压测、答案级评测。
+- 未实现：OCR 与版面解析、Milvus / 持久化向量库、多租户与鉴权、流式输出、并发压测、答案级评测；FAISS 后端已作为可选依赖提供。
 
 ## Roadmap
 
 - [x] 接入 BGE embedding 与 bge-reranker，在现有评测集上完成 A/B 对比（v0.2.0）
-- [ ] FAISS / Milvus 索引适配与 JSON 持久化
+- [x] FAISS 索引适配（可选依赖，v0.3.0）
+- [ ] Milvus 索引适配与 JSON 持久化
 - [ ] PDF 版面解析接入，将图表单独归档为可检索单元
 - [ ] 答案级评测：引用正确率、拒答率、忠实度
 

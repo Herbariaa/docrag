@@ -3,7 +3,16 @@
 ## Unreleased
 
 - [ ] Answer-level evaluation: citation correctness, refusal rate and faithfulness (#3)
-- [ ] FAISS / Milvus index adapters for larger corpora (#4)
+- [ ] Milvus index adapter and JSON persistence (#4)
+
+## v0.3.0 — 2026-12-27
+
+### Added
+
+- Optional `FAISSVectorIndex` (`docrag/faiss_index.py`): `IndexFlatIP` and `IndexIVFFlat`, same `fit/search` interface as `VectorIndex`.
+- `RagPipeline` / `HybridRetriever` / CLI `--index-backend {numpy,faiss}`.
+- FAISS-backed hard-set evaluation result (`eval/results_faiss_hard.json`) and tests comparing numpy vs FAISS rankings.
+- On 12-query hard set / 40 chunks: identical metrics to numpy; vector latency 0.039 → 0.132 ms (overhead dominates at this scale).
 
 ## v0.2.0 — 2026-12-27
 
