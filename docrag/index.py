@@ -176,6 +176,9 @@ class HybridRetriever:
         bm25_weight: float = 1.0,
         vector_weight: float = 1.0,
         index_backend: str = "numpy",
+        milvus_uri: str | None = None,
+        milvus_token: str | None = None,
+        milvus_collection: str = "docrag_chunks",
     ) -> None:
         if rrf_k <= 0:
             raise ValueError("rrf_k must be positive")
@@ -189,13 +192,22 @@ class HybridRetriever:
             f"{chunk.title} {chunk.heading_path} {chunk.text}" if chunk.heading_path else f"{chunk.title} {chunk.text}"
             for chunk in self.chunks
         ]
-        if index_backend not in {"numpy", "faiss"}:
-            raise ValueError("index_backend 只能是 numpy 或 faiss")
+        if index_backend not in {"numpy", "faiss", "milvus"}:
+            raise ValueError("index_backend 只能是 numpy、faiss 或 milvus")
         self._bm25 = BM25Index().fit([tokenize(text) for text in indexed_texts])
         if index_backend == "faiss":
             from .faiss_index import FAISSVectorIndex
 
             self._vector = FAISSVectorIndex(embedder).fit(indexed_texts)
+        elif index_backend == "milvus":
+            from .milvus_index import MilvusVectorIndex
+
+            self._vector = MilvusVectorIndex(
+                embedder,
+                uri=milvus_uri,
+                token=milvus_token,
+                collection_name=milvus_collection,
+            ).fit(indexed_texts)
         else:
             self._vector = VectorIndex(embedder).fit(indexed_texts)
 

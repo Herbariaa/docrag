@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import time
+import json
+from pathlib import Path
 from typing import Iterable
 
 from .chunking import chunk_documents
@@ -32,13 +34,19 @@ class RagPipeline:
         max_chars: int = 420,
         overlap: int = 60,
         index_backend: str = "numpy",
+        milvus_uri: str | None = None,
+        milvus_token: str | None = None,
+        milvus_collection: str = "docrag_chunks",
     ) -> None:
-        if index_backend not in {"numpy", "faiss"}:
-            raise ValueError("index_backend 只能是 numpy 或 faiss")
+        if index_backend not in {"numpy", "faiss", "milvus"}:
+            raise ValueError("index_backend 只能是 numpy、faiss 或 milvus")
         self.embedder = embedder or HashingEmbedder()
         self.reranker = reranker or LexicalReranker()
         self.llm = llm
         self.index_backend = index_backend
+        self.milvus_uri = milvus_uri
+        self.milvus_token = milvus_token
+        self.milvus_collection = milvus_collection
         self.top_k = top_k
         self.max_chars = max_chars
         self.overlap = overlap
@@ -54,6 +62,9 @@ class RagPipeline:
             embedder=self.embedder,
             reranker=self.reranker,
             index_backend=self.index_backend,
+            milvus_uri=self.milvus_uri,
+            milvus_token=self.milvus_token,
+            milvus_collection=self.milvus_collection,
         )
         return len(chunks)
 
@@ -65,6 +76,70 @@ class RagPipeline:
         if self.retriever is None:
             raise RuntimeError("RagPipeline.index() must be called before searching")
         return self.retriever
+
+    # ------------------------------------------------------------ persistence
+    def save_index(self, path: str | Path) -> None:
+        """Persist chunks and non-secret pipeline settings as JSON.
+
+        The saved artifact is portable across backends: loading with the
+        default ``numpy`` backend rebuilds BM25 plus hashed vectors fully
+        offline, while passing ``index_backend="faiss"`` or ``"milvus"``
+        rebuilds the corresponding dense index from the same chunks.
+        """
+        target = Path(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "format_version": 1,
+            "config": {
+                "top_k": self.top_k,
+                "max_chars": self.max_chars,
+                "overlap": self.overlap,
+                "index_backend": self.index_backend,
+                "embedder_dim": getattr(self.embedder, "dim", None),
+            },
+            "chunks": [chunk.to_dict() for chunk in self.chunks],
+        }
+        target.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    @classmethod
+    def load_index(
+        cls,
+        path: str | Path,
+        *,
+        index_backend: str | None = None,
+        milvus_uri: str | None = None,
+        milvus_token: str | None = None,
+        milvus_collection: str = "docrag_chunks",
+    ) -> "RagPipeline":
+        """Load a JSON index saved by :meth:`save_index`."""
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        if data.get("format_version") != 1:
+            raise ValueError("unsupported docrag index format_version")
+        config = data.get("config") or {}
+        backend = index_backend or config.get("index_backend", "numpy")
+        dim = config.get("embedder_dim")
+        embedder = HashingEmbedder(dim=dim) if isinstance(dim, int) and dim > 0 else HashingEmbedder()
+        pipeline = cls(
+            embedder=embedder,
+            top_k=int(config.get("top_k", 5)),
+            max_chars=int(config.get("max_chars", 420)),
+            overlap=int(config.get("overlap", 60)),
+            index_backend=backend,
+            milvus_uri=milvus_uri,
+            milvus_token=milvus_token,
+            milvus_collection=milvus_collection,
+        )
+        chunks = [Chunk.from_dict(item) for item in data.get("chunks", [])]
+        pipeline.retriever = HybridRetriever(
+            chunks,
+            embedder=pipeline.embedder,
+            reranker=pipeline.reranker,
+            index_backend=backend,
+            milvus_uri=pipeline.milvus_uri,
+            milvus_token=pipeline.milvus_token,
+            milvus_collection=pipeline.milvus_collection,
+        )
+        return pipeline
 
     # ----------------------------------------------------------------- search
     def search(

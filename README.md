@@ -123,6 +123,8 @@ docrag/
   chunking.py       结构感知分块 + 长章节滑窗
   embedding.py      HashingEmbedder 离线向量基线
   index.py          BM25Index / VectorIndex / LexicalReranker / HybridRetriever
+  faiss_index.py    可选 FAISS 向量索引（Flat / IVF）
+  milvus_index.py   可选 Milvus 向量索引（pymilvus MilvusClient）
   llm.py            OpenAI 兼容客户端（标准库 urllib）
   pipeline.py       检索 → 引用 → 回答（含失败降级）
   evaluation.py     qrels 加载、Recall@K / MRR、各基线对比
@@ -131,7 +133,7 @@ docrag/
   __main__.py       docrag ask / docrag eval / docrag eval-answers
 data/               示例语料（8 篇）、检索评测查询与答案级评测集
 eval/               已记录的结果 JSON
-tests/              25 个单元/接口测试
+tests/              31 个单元/接口测试
 ```
 
 ## 评测结果
@@ -263,19 +265,49 @@ docrag eval --eval-set data/eval_set_hard.jsonl \
 
 `FAISSVectorIndex` 支持 `flat`（`IndexFlatIP`）与 `ivf`（`IndexIVFFlat`），接口与 `VectorIndex` 一致，`HybridRetriever` / `RagPipeline` 只需传入 `index_backend="faiss"`。在 12 条改写集、40 个 chunk 的规模下，FAISS 与 numpy 后端的检索指标完全一致（例如 hybrid R@1 0.5833、MRR 0.7500）；向量单路平均延迟从 0.039 ms 变为 0.132 ms，因为数据量太小、FAISS 调用开销占主导。它的价值在于更大语料下的 ANN 索引，而不是当前 40 个 chunk 的演示规模。原始结果见 [`eval/results_faiss_hard.json`](eval/results_faiss_hard.json)。
 
+## 可选：Milvus 向量索引与 JSON 持久化
+
+`MilvusVectorIndex` 实现与内存 `VectorIndex` / `FAISSVectorIndex` 相同的 `fit(texts)` / `search(query, top_k)` 接口，把 L2 归一化后的向量写入 Milvus collection，并用内积（等价 cosine）检索。`HybridRetriever` / `RagPipeline` 传入 `index_backend="milvus"` 即可切换；BM25 与 RRF 逻辑不变。
+
+```bash
+# 安装可选依赖
+pip install -e ".[milvus]"
+
+# 启动 Milvus standalone（etcd + minio + milvus）
+docker compose -f docker-compose.milvus.yml up -d
+
+# 用真实 Milvus 跑同一套检索评测；地址也可用 DOCRAG_MILVUS_URI 配置
+docrag eval --eval-set data/eval_set_hard.jsonl \
+  --index-backend milvus --milvus-uri http://127.0.0.1:19530 \
+  --milvus-collection docrag_hard \
+  --output eval/results_milvus_hard.json
+
+# 混合检索问答
+docrag ask --index-backend milvus --milvus-collection docrag_chunks "最大回撤如何计算？"
+```
+
+配置细节：
+
+- `--milvus-uri` 默认读取 `DOCRAG_MILVUS_URI`（再默认 `http://127.0.0.1:19530`）；`--milvus-token` 默认读取 `DOCRAG_MILVUS_TOKEN`，仅需认证时设置。
+- `--milvus-collection` 默认 `docrag_chunks`。`fit()` 会替换目标 collection 以保证重复建索引幂等；不要把无关数据放在同名 collection。
+- 未安装 `pymilvus` 时，导入模块不受影响，只有实际选择 Milvus 后端并建索引时才报错并提示安装命令；默认离线路径与现有测试不依赖 Milvus。
+- 单测用注入的 fake `MilvusClient` 验证建表参数、幂等替换、归一化与向量排名和 numpy 后端一致；没有真实 Milvus 服务时不会伪造召回率/延迟结果。docker-compose 文件已通过 `docker compose config -q` 校验，真实服务上的评测可按上面命令复现。
+
+**JSON 持久化**：`pipeline.save_index("index.json")` 保存 `format_version`、`top_k / max_chars / overlap / index_backend / embedder_dim` 与所有 chunk（含 metadata）；`RagPipeline.load_index("index.json")` 离线重建 BM25 + hashed 向量并恢复同样的检索排序。也可以通过 CLI 在任意命令追加 `--save-index path.json` 落盘。`load_index` 可选指定 `index_backend="faiss"` 或 `"milvus"` 从同一份 chunk 重建对应向量索引；JSON 中不保存 API Key、Milvus token 等敏感配置。
+
 ## 设计说明
 
 - 默认向量通道使用 `HashingEmbedder`：中文 bigram 与英文词的 TF-IDF 符号哈希，2048 维、L2 归一化。它的目的是让混合检索和评测流程在没有 GPU、没有模型下载、没有 API Key 的环境下也能完整运行。替换成其他 embedding 时，实现相同的 `fit / embed / embed_query` 即可。
 - 分块默认 `max_chars=420, overlap=60`。标题层级作为语义边界，超长章节按句切分，并携带上一窗口的尾部整句作为重叠。
 - `LexicalReranker` 是基线重排器，不等同于 cross-encoder。它的分数由词项覆盖率（0.42）、bigram 覆盖率（0.28）、标题覆盖率（0.18）和精确短语命中（0.12）组成，在纯同义改写上效果有限。
-- 未实现：OCR 与版面解析、Milvus / 持久化向量库、多租户与鉴权、流式输出、并发压测；FAISS 后端已作为可选依赖提供。答案级评测已提供离线抽取式基线，LLM 模式的指标需配置真实端点后自行运行。
+- 未实现：OCR 与版面解析、多租户与鉴权、流式输出、并发压测；FAISS / Milvus 后端已作为可选依赖提供，JSON 持久化已支持，答案级评测已提供离线抽取式基线，LLM 模式的指标需配置真实端点后自行运行。
 
 ## Roadmap
 
 - [x] 接入 BGE embedding 与 bge-reranker，在现有评测集上完成 A/B 对比（v0.2.0）
 - [x] FAISS 索引适配（可选依赖，v0.3.0）
 - [x] 答案级评测：引用正确率、拒答率、忠实度（v0.4.0）
-- [ ] Milvus 索引适配与 JSON 持久化
+- [x] Milvus 索引适配、Docker Compose 示例与 JSON 持久化（v0.5.0）
 - [ ] PDF 版面解析接入，将图表单独归档为可检索单元
 
 ## License
