@@ -1,0 +1,20 @@
+{"id": "a01", "query": "私募基金个人合格投资者的财务标准是什么？", "expected_points": ["三百万元|300万", "五十万元|50万"], "should_refuse": false, "evidence": [{"doc_id": "04_compliance", "section": "合格投资者认定"}]}
+{"id": "a02", "query": "单个投资者投资单只私募基金的最低金额是多少？", "expected_points": ["一百万元|100万"], "should_refuse": false, "evidence": [{"doc_id": "04_compliance", "section": "合格投资者认定"}]}
+{"id": "a03", "query": "私募基金投资冷静期至少需要多长时间？", "expected_points": ["二十四小时|24小时"], "should_refuse": false, "evidence": [{"doc_id": "04_compliance", "section": "募集流程与冷静期"}]}
+{"id": "a04", "query": "最大回撤如何计算？", "expected_points": ["滚动最高净值", "回撤比例"], "should_refuse": false, "evidence": [{"doc_id": "03_risk_metrics", "section": "最大回撤"}]}
+{"id": "a05", "query": "CVaR 是什么指标？", "expected_points": ["平均损失", "VaR"], "should_refuse": false, "evidence": [{"doc_id": "03_risk_metrics", "section": "VaR 与 CVaR"}]}
+{"id": "a06", "query": "夏普比率的分母是什么？", "expected_points": ["收益波动率|波动率"], "should_refuse": false, "evidence": [{"doc_id": "03_risk_metrics", "section": "风险调整收益指标"}]}
+{"id": "a07", "query": "现金流折现法的关键假设包括哪些？", "expected_points": ["收入增长率", "毛利率", "营运资本", "资本性支出", "永续增长率"], "should_refuse": false, "evidence": [{"doc_id": "02_valuation", "section": "现金流折现法"}]}
+{"id": "a08", "query": "DCF 敏感性分析至少覆盖哪两个变量？", "expected_points": ["WACC|加权平均资本成本", "永续增长率"], "should_refuse": false, "evidence": [{"doc_id": "02_valuation", "section": "现金流折现法"}]}
+{"id": "a09", "query": "基金管理费常见计提基数有哪些？", "expected_points": ["认缴规模", "实缴规模", "投资成本"], "should_refuse": false, "evidence": [{"doc_id": "08_fund_terms", "section": "管理费"}]}
+{"id": "a10", "query": "私募基金业绩报酬的门槛收益率常见是多少？", "expected_points": ["百分之八|8%"], "should_refuse": false, "evidence": [{"doc_id": "08_fund_terms", "section": "业绩报酬与门槛收益率"}]}
+{"id": "a11", "query": "业绩报酬中的高水位线有什么作用？", "expected_points": ["历史最高净值", "重复收费|重复计提"], "should_refuse": false, "evidence": [{"doc_id": "08_fund_terms", "section": "业绩报酬与门槛收益率"}]}
+{"id": "a12", "query": "自由现金流如何计算？", "expected_points": ["经营活动现金流", "资本性支出"], "should_refuse": false, "evidence": [{"doc_id": "07_financial_analysis", "section": "现金流与营运资本"}]}
+{"id": "a13", "query": "EBITDA 常见调整项有哪些？", "expected_points": ["股份支付", "重组费用", "资产处置", "政府补助"], "should_refuse": false, "evidence": [{"doc_id": "07_financial_analysis", "section": "EBITDA 调整与异常信号"}]}
+{"id": "a14", "query": "投后经营监控至少多久收集一次经营数据？", "expected_points": ["每月"], "should_refuse": false, "evidence": [{"doc_id": "05_post_invest", "section": "经营监控"}]}
+{"id": "a15", "query": "私募股权项目的退出路径主要有哪些？", "expected_points": ["首次公开发行|IPO", "并购出售", "股权转让", "回购", "清算"], "should_refuse": false, "evidence": [{"doc_id": "05_post_invest", "section": "退出管理"}]}
+{"id": "a16", "query": "管理人需要履行哪些反洗钱义务？", "expected_points": ["客户身份识别", "可疑交易报告", "资料保存"], "should_refuse": false, "evidence": [{"doc_id": "04_compliance", "section": "反洗钱与合规记录"}]}
+{"id": "r01", "query": "docrag 的 HTTP 服务默认端口是多少？", "expected_points": [], "should_refuse": true, "evidence": []}
+{"id": "r02", "query": "基金管理人业绩报酬的具体计提比例是多少？", "expected_points": [], "should_refuse": true, "evidence": []}
+{"id": "r03", "query": "特斯拉 2025 年在中国市场的销量是多少？", "expected_points": [], "should_refuse": true, "evidence": []}
+{"id": "r04", "query": "私募基金合同允许的最大杠杆倍数是多少？", "expected_points": [], "should_refuse": true, "evidence": []}
