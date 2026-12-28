@@ -2,7 +2,20 @@
 
 ## Unreleased
 
-- [ ] Milvus index adapter and JSON persistence (#4)
+## v0.5.0 — 2026-12-29
+
+### Added
+
+- Optional `MilvusVectorIndex` (`pymilvus` extra) implementing the same `fit/search` contract as numpy/FAISS; L2-normalized inner-product search, collection replacement on refit, configurable URI/token/collection.
+- `index_backend="milvus"` support in `HybridRetriever`, `RagPipeline`, and CLI plus `--milvus-uri` / `--milvus-token` / `--milvus-collection`.
+- `docker-compose.milvus.yml` standalone example (etcd + MinIO + Milvus 2.4.15).
+- JSON index persistence: `RagPipeline.save_index()` / `load_index()` and CLI `--save-index`; format v1 stores chunks, metadata and non-secret settings.
+- Tests for Milvus adapter contract/ranking parity, refit idempotence, missing fit error, JSON round-trip, bad format version. Total 31 tests.
+
+### Notes
+
+- Tests exercise the Milvus adapter through an injected fake client; real-server recall/latency results are not committed because no live Milvus benchmark was run. Reproduce with `docrag eval --index-backend milvus ...`.
+- `docker compose -f docker-compose.milvus.yml config -q` passes.
 
 ## v0.4.0 — 2026-12-29
 

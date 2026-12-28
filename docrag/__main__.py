@@ -25,6 +25,9 @@ def _build_pipeline(
     reranker: str = "lexical",
     device: str | None = None,
     index_backend: str = "numpy",
+    milvus_uri: str | None = None,
+    milvus_token: str | None = None,
+    milvus_collection: str = "docrag_chunks",
 ) -> RagPipeline:
     if embedder not in _EMBEDDER_MODELS:
         raise SystemExit(f"未知 embedder：{embedder}（可选：{', '.join(_EMBEDDER_MODELS)}）")
@@ -45,6 +48,9 @@ def _build_pipeline(
         embedder=embedding_backend,
         reranker=reranker_backend or LexicalReranker(),
         index_backend=index_backend,
+        milvus_uri=milvus_uri,
+        milvus_token=milvus_token,
+        milvus_collection=milvus_collection,
     )
     documents = load_corpus(corpus)
     chunk_count = pipeline.index(documents)
@@ -69,7 +75,11 @@ def main(argv: list[str] | None = None) -> int:
     ask.add_argument("--embedder", choices=list(_EMBEDDER_MODELS), default="hash")
     ask.add_argument("--reranker", choices=list(_RERANKER_MODELS), default="lexical")
     ask.add_argument("--device", default=None, help="torch device, e.g. mps / cpu / cuda")
-    ask.add_argument("--index-backend", choices=["numpy", "faiss"], default="numpy")
+    ask.add_argument("--index-backend", choices=["numpy", "faiss", "milvus"], default="numpy")
+    ask.add_argument("--milvus-uri", default=None, help="Milvus endpoint (or DOCRAG_MILVUS_URI)")
+    ask.add_argument("--milvus-token", default=None, help="optional Milvus token")
+    ask.add_argument("--milvus-collection", default="docrag_chunks")
+    ask.add_argument("--save-index", default="", help="write the loaded/indexed chunks to a JSON index file")
     ask.add_argument("--json", action="store_true")
 
     evaluate = sub.add_parser("eval", help="run the retrieval evaluation suite")
@@ -79,7 +89,11 @@ def main(argv: list[str] | None = None) -> int:
     evaluate.add_argument("--embedder", choices=list(_EMBEDDER_MODELS), default="hash")
     evaluate.add_argument("--reranker", choices=list(_RERANKER_MODELS), default="lexical")
     evaluate.add_argument("--device", default=None, help="torch device, e.g. mps / cpu / cuda")
-    evaluate.add_argument("--index-backend", choices=["numpy", "faiss"], default="numpy")
+    evaluate.add_argument("--index-backend", choices=["numpy", "faiss", "milvus"], default="numpy")
+    evaluate.add_argument("--milvus-uri", default=None, help="Milvus endpoint (or DOCRAG_MILVUS_URI)")
+    evaluate.add_argument("--milvus-token", default=None, help="optional Milvus token")
+    evaluate.add_argument("--milvus-collection", default="docrag_chunks")
+    evaluate.add_argument("--save-index", default="", help="write the loaded/indexed chunks to a JSON index file")
 
     answer_eval = sub.add_parser(
         "eval-answers", help="run the answer-level evaluation suite (citations, refusal, faithfulness)"
@@ -91,7 +105,11 @@ def main(argv: list[str] | None = None) -> int:
     answer_eval.add_argument("--embedder", choices=list(_EMBEDDER_MODELS), default="hash")
     answer_eval.add_argument("--reranker", choices=list(_RERANKER_MODELS), default="lexical")
     answer_eval.add_argument("--device", default=None, help="torch device, e.g. mps / cpu / cuda")
-    answer_eval.add_argument("--index-backend", choices=["numpy", "faiss"], default="numpy")
+    answer_eval.add_argument("--index-backend", choices=["numpy", "faiss", "milvus"], default="numpy")
+    answer_eval.add_argument("--milvus-uri", default=None, help="Milvus endpoint (or DOCRAG_MILVUS_URI)")
+    answer_eval.add_argument("--milvus-token", default=None, help="optional Milvus token")
+    answer_eval.add_argument("--milvus-collection", default="docrag_chunks")
+    answer_eval.add_argument("--save-index", default="", help="write the loaded/indexed chunks to a JSON index file")
 
     args = parser.parse_args(argv)
     pipeline = _build_pipeline(
@@ -100,7 +118,13 @@ def main(argv: list[str] | None = None) -> int:
         reranker=args.reranker,
         device=args.device,
         index_backend=args.index_backend,
+        milvus_uri=args.milvus_uri,
+        milvus_token=args.milvus_token,
+        milvus_collection=args.milvus_collection,
     )
+    if args.save_index:
+        pipeline.save_index(args.save_index)
+        print(f"saved {len(pipeline.chunks)} chunks to {args.save_index}", file=sys.stderr)
     if args.command == "ask":
         result = pipeline.answer(
             args.question,
