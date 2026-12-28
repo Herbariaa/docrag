@@ -8,11 +8,12 @@
 
 ## 功能
 
-- **文档加载**：支持 Markdown、TXT 目录和 JSONL 文件。
+- **文档加载**：支持 Markdown、TXT 目录和 JSONL 文件；可选 `pdf` extra 提供 PDF 版面解析（页码、bbox、阅读顺序、标题层级、段落、列表、表格、图表题注）。
 - **结构感知分块**：按 Markdown 标题层级切分并保留 `heading_path`；超长章节按句子边界继续切分，保留窗口重叠。
 - **混合检索**：Okapi BM25 与 TF-IDF 特征哈希向量两路召回，使用 RRF（Reciprocal Rank Fusion）融合；支持 `bm25`、`vector`、`hybrid` 三种模式。
 - **重排**：内置词面重排器 `LexicalReranker`（词项覆盖、bigram 覆盖、标题匹配、精确短语）；`rerank()` 接口可与 cross-encoder 等模型对接。
 - **带引用的回答**：配置 OpenAI 兼容接口时由 LLM 生成回答；未配置或调用失败时使用抽取式回答。两种模式都会返回编号引用和原文片段。
+- **PDF 表格/图表独立检索与引用定位**（v0.6.0）：表格转 Markdown + JSON 行单元，含题注的图/表成为独立 chunk，引用带 `page`、`bbox`、`block_type`、`caption`，CLI 显示 `p.1 bbox=…`，并附 10 条 PDF 版面检索评测与回归测试。
 - **评测**：附带 26 条常规查询和 12 条改写查询及对应 qrels，输出 Recall@1/3/5、MRR 和平均检索耗时。
 - **服务与测试**：FastAPI 提供文档写入、检索、问答和健康检查接口；包含命令行工具、Dockerfile、GitHub Actions CI 和 pytest 测试。
 
@@ -21,6 +22,9 @@
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
+
+# 可选：PDF 版面解析（PyMuPDF）。不安装时其余功能与测试完全不受影响。
+pip install -e ".[pdf]"
 ```
 
 ## 使用
@@ -37,6 +41,14 @@ docrag eval --eval-set data/eval_set_hard.jsonl  --output eval/results_hard.json
 
 # 答案级评测（离线抽取式基线；也可用 --mode llm / both）
 docrag eval-answers --mode extractive --output eval/results_answer_extractive.json
+
+# PDF 版面解析：合成示例语料已随仓库提供，也可重新生成
+python scripts/build_pdf_demo.py
+docrag ask --corpus data/pdf_corpus "业绩比较基准是什么？"
+docrag ask --corpus data/pdf_corpus "近三年基金净值走势图说明了什么？"
+# PDF 页面/表格/图表检索评测
+docrag eval-pdf --corpus data/pdf_corpus --eval-set data/pdf_eval_set.jsonl \
+  --output eval/results_pdf.json
 
 # 运行测试
 pytest
@@ -102,7 +114,9 @@ uvicorn docrag.api:app --port 8000
 ```mermaid
 flowchart LR
     A[Markdown / TXT / JSONL] --> B[loaders]
-    B --> C[chunk_document<br/>标题层级 + 句子边界窗口]
+    A2[可选 PDF] --> B2[pdf_loader<br/>PyMuPDF 版面块 + page/bbox]
+    B2 --> B
+    B --> C[chunk_document<br/>标题层级 + 句子边界窗口<br/>表格/图独立单元]
     C --> D1[BM25Index]
     C --> D2[VectorIndex<br/>HashingEmbedder]
     D1 --> E[HybridRetriever<br/>RRF 融合]
@@ -113,14 +127,16 @@ flowchart LR
     G --> I[OpenAI-compatible LLM]
     G --> J[FastAPI / CLI]
     G --> K[evaluation<br/>Recall@K · MRR · latency]
+    G --> K2[pdf_evaluation<br/>page / block_type / bbox]
 ```
 
 ```text
 docrag/
   types.py          Document / Chunk / SearchHit / Answer / Citation
   text.py           NFKC 归一化、中文 bigram + 英文词分词、分句
-  loaders.py        Markdown / TXT 目录、JSONL 加载
-  chunking.py       结构感知分块 + 长章节滑窗
+  loaders.py        Markdown / TXT 目录、JSONL 加载；.pdf 自动委派
+  pdf_loader.py     可选 PDF 版面解析（PyMuPDF）：页/bbox/标题/列表/表格/图题注
+  chunking.py       结构感知分块 + 长章节滑窗 + 版面块独立分块
   embedding.py      HashingEmbedder 离线向量基线
   index.py          BM25Index / VectorIndex / LexicalReranker / HybridRetriever
   faiss_index.py    可选 FAISS 向量索引（Flat / IVF）
@@ -129,11 +145,14 @@ docrag/
   pipeline.py       检索 → 引用 → 回答（含失败降级）
   evaluation.py     qrels 加载、Recall@K / MRR、各基线对比
   answer_evaluation.py  答案级评测：要点召回、引用正确率、拒答准确率/精确率/召回率、忠实度
+  pdf_evaluation.py PDF 版面评测：页码/单元类型/bbox 覆盖率/图表召回
+  pdf_demo.py       合成 PDF 报告生成器（脚本入口 scripts/build_pdf_demo.py）
   api.py            FastAPI 应用工厂
-  __main__.py       docrag ask / docrag eval / docrag eval-answers
-data/               示例语料（8 篇）、检索评测查询与答案级评测集
-eval/               已记录的结果 JSON
-tests/              31 个单元/接口测试
+  __main__.py       docrag ask / docrag eval / docrag eval-answers / docrag eval-pdf
+data/               示例语料（8 篇 markdown）、PDF 合成语料、检索/答案/PDF 评测集
+docs/pdf.md         PDF 版面解析能力、评测、精度限制与 OCR 边界
+eval/               已记录的结果 JSON（含 results_pdf.json）
+tests/              54 个通过的测试（另 1 个 faiss 用例在未装 faiss 时跳过）
 ```
 
 ## 评测结果
@@ -295,12 +314,30 @@ docrag ask --index-backend milvus --milvus-collection docrag_chunks "最大回�
 
 **JSON 持久化**：`pipeline.save_index("index.json")` 保存 `format_version`、`top_k / max_chars / overlap / index_backend / embedder_dim` 与所有 chunk（含 metadata）；`RagPipeline.load_index("index.json")` 离线重建 BM25 + hashed 向量并恢复同样的检索排序。也可以通过 CLI 在任意命令追加 `--save-index path.json` 落盘。`load_index` 可选指定 `index_backend="faiss"` 或 `"milvus"` 从同一份 chunk 重建对应向量索引；JSON 中不保存 API Key、Milvus token 等敏感配置。
 
+## 可选：PDF 版面解析、表格/图表独立检索与引用定位（v0.6.0）
+
+安装 `pip install -e ".[pdf]"` 后（唯一新增依赖 PyMuPDF），`.pdf` 文件可由 `load_pdf()` 或 `load_corpus()` 加载为带 **1 起始页码、PDF 点 bbox、阅读顺序** 的版面块：`heading`（PDF 书签或字号层级）、`paragraph`、`list`、`table`（有框线网格 → Markdown + JSON 行）、`figure`（题注 + 图片区域，或纯矢量图表的题注）。分块时表格与图各自成为独立检索单元，`metadata` 带 `page` / `bbox` / `block_type` / `caption`，题注与正文的关联通过正文 chunk 的 `related_captions` 保留。`Citation` 新增可选字段 `page`、`bbox`、`block_type`、`caption`（旧构造方式不变），API `/v1/search`、`/v1/qa` 与 CLI `docrag ask` 均返回/显示页码与定位框，LLM 上下文带 `(第N页)` 标记。
+
+合成 3 页示例语料（2 张表 + 1 张图 + 标题/段落/列表）与 10 条查询的默认离线基线（详见 [docs/pdf.md](docs/pdf.md)）：
+
+| 模式 | Recall@1 | Recall@3 | MRR | Page Acc@1 | BlockType Acc@1 | bbox Cov@1/@3 | 平均耗时 ms |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| bm25 | 0.70 | 1.00 | 0.85 | 1.00 | 0.70 | 1.00 / 1.00 | 0.018 |
+| vector | 0.70 | 1.00 | 0.85 | 1.00 | 0.70 | 1.00 / 1.00 | 0.026 |
+| hybrid | 0.70 | 1.00 | 0.85 | 1.00 | 0.70 | 1.00 / 1.00 | 0.043 |
+| hybrid+rerank | 0.70 | 1.00 | 0.85 | 1.00 | 0.70 | 1.00 / 1.00 | 0.286 |
+
+所有正确单元都在 top-3，返回命中 100% 带合法 `page`+`bbox`，top-1 页码全部正确；三条「管理费率 / 年度收益率 / 夏普比率」查询的 top-1 是同页正文概述段落、目标表格排第 2，这是词面/哈希向量基线的局限，未针对评测集调参。结果来自 `eval/results_pdf.json`，仅反映合成小样本回归基线。
+
+**OCR 边界**：本版**不含 OCR**。扫描件或纯图片页必须先做 OCR（如 `ocrmypdf`）生成文本层再加载。其他精度限制（无多栏重排、表格仅限有框线网格、题注需 `表 N`/`图 N` 格式、旋转页/CropBox 未变换、加密 PDF 报错等）见 [docs/pdf.md](docs/pdf.md) 的「精度限制与 OCR 边界」。
+
 ## 设计说明
 
 - 默认向量通道使用 `HashingEmbedder`：中文 bigram 与英文词的 TF-IDF 符号哈希，2048 维、L2 归一化。它的目的是让混合检索和评测流程在没有 GPU、没有模型下载、没有 API Key 的环境下也能完整运行。替换成其他 embedding 时，实现相同的 `fit / embed / embed_query` 即可。
 - 分块默认 `max_chars=420, overlap=60`。标题层级作为语义边界，超长章节按句切分，并携带上一窗口的尾部整句作为重叠。
 - `LexicalReranker` 是基线重排器，不等同于 cross-encoder。它的分数由词项覆盖率（0.42）、bigram 覆盖率（0.28）、标题覆盖率（0.18）和精确短语命中（0.12）组成，在纯同义改写上效果有限。
-- 未实现：OCR 与版面解析、多租户与鉴权、流式输出、并发压测；FAISS / Milvus 后端已作为可选依赖提供，JSON 持久化已支持，答案级评测已提供离线抽取式基线，LLM 模式的指标需配置真实端点后自行运行。
+- PDF 版面解析是离线启发式基线（PyMuPDF 文本块 + `find_tables()` + 题注模式），不是深度学习版面模型：阅读顺序按块 bbox 自上而下、自左向右，不做多栏重排；没有 OCR；详见 [docs/pdf.md](docs/pdf.md)。
+- 未实现：OCR（扫描 PDF 需先做 OCR 预处理）、多租户与鉴权、流式输出、并发压测；FAISS / Milvus 后端已作为可选依赖提供，JSON 持久化已支持，答案级评测已提供离线抽取式基线，PDF 版面解析已作为可选 `pdf` extra 提供，LLM 模式的指标需配置真实端点后自行运行。
 
 ## Roadmap
 
@@ -308,7 +345,7 @@ docrag ask --index-backend milvus --milvus-collection docrag_chunks "最大回�
 - [x] FAISS 索引适配（可选依赖，v0.3.0）
 - [x] 答案级评测：引用正确率、拒答率、忠实度（v0.4.0）
 - [x] Milvus 索引适配、Docker Compose 示例与 JSON 持久化（v0.5.0）
-- [ ] PDF 版面解析接入，将图表单独归档为可检索单元
+- [x] PDF 版面解析接入，将图表单独归档为可检索单元，引用支持页码与 bbox（v0.6.0）
 
 ## License
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "docrag"
-version = "0.5.0"
+version = "0.6.0"
 description = "A compact, evaluable, citation-first RAG toolkit with hybrid retrieval, offline baselines and optional BGE neural retrieval/reranking."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -23,6 +23,7 @@ dev = ["pytest>=7.4", "httpx>=0.26"]
 neural = ["sentence-transformers>=3.0", "torch>=2.2"]
 faiss = ["faiss-cpu>=1.8"]
 milvus = ["pymilvus>=2.4"]
+pdf = ["PyMuPDF>=1.24"]
 
 [project.scripts]
 docrag = "docrag.__main__:main"

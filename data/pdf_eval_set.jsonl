@@ -1,0 +1,10 @@
+{"query": "管理费率是多少", "relevant": [{"doc_id": "fund_report", "page": 1, "block_type": "table", "caption_contains": "表 1"}]}
+{"query": "基金托管人和基金经理是谁", "relevant": [{"doc_id": "fund_report", "page": 1, "block_type": "list", "text_contains": "基金托管人"}]}
+{"query": "业绩比较基准是什么", "relevant": [{"doc_id": "fund_report", "page": 1, "block_type": "table", "caption_contains": "表 1"}]}
+{"query": "近三年基金净值走势", "relevant": [{"doc_id": "fund_report", "page": 2, "block_type": "figure", "caption_contains": "图 1"}]}
+{"query": "2024 年最大回撤是多少", "relevant": [{"doc_id": "fund_report", "page": 3, "block_type": "table", "caption_contains": "表 2"}]}
+{"query": "2023 年年度收益率", "relevant": [{"doc_id": "fund_report", "page": 3, "block_type": "table", "caption_contains": "表 2"}]}
+{"query": "夏普比率如何变化", "relevant": [{"doc_id": "fund_report", "page": 3, "block_type": "table", "caption_contains": "表 2"}]}
+{"query": "市场风险指什么", "relevant": [{"doc_id": "fund_report", "page": 3, "block_type": "list"}]}
+{"query": "基金采用什么投资策略", "relevant": [{"doc_id": "fund_report", "page": 1, "block_type": "paragraph", "text_contains": "自上而下"}]}
+{"query": "基金净值在哪一年出现阶段性回撤", "relevant": [{"doc_id": "fund_report", "page": 2, "block_type": "paragraph", "text_contains": "2023 年三季度"}]}

@@ -68,6 +68,11 @@ class Citation:
     heading_path: str
     score: float
     text: str
+    # PDF / layout provenance (all optional so existing citations are unchanged).
+    page: int | None = None
+    bbox: list[float] | None = None
+    block_type: str | None = None
+    caption: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
