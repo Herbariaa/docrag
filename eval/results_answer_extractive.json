@@ -1,0 +1,1020 @@
+{
+  "queries": 20,
+  "results": {
+    "extractive": {
+      "key_point_recall": 0.7568,
+      "key_points_hit": 28,
+      "key_points_total": 37,
+      "citation_accuracy": 0.8,
+      "citations_correct": 16,
+      "citations_total": 20,
+      "refusal_accuracy": 0.8,
+      "refusal_precision": 0.0,
+      "refusal_recall": 0.0,
+      "refusal_confusion": {
+        "tp": 0,
+        "tn": 16,
+        "fp": 0,
+        "fn": 4
+      },
+      "faithfulness": 1.0,
+      "faithful_claims": 20,
+      "claims_total": 20,
+      "avg_latency_ms": 1.12,
+      "per_query": [
+        {
+          "id": "a01",
+          "query": "私募基金个人合格投资者的财务标准是什么？",
+          "should_refuse": false,
+          "predicted_refusal": false,
+          "mode": "extractive",
+          "answer": "根据资料：私募基金只能向合格投资者募集。 [1]",
+          "citations": [
+            {
+              "index": 1,
+              "chunk_id": "04_compliance#000",
+              "doc_id": "04_compliance",
+              "heading_path": "合格投资者认定"
+            },
+            {
+              "index": 2,
+              "chunk_id": "08_fund_terms#004",
+              "doc_id": "08_fund_terms",
+              "heading_path": "投资者保护条款"
+            },
+            {
+              "index": 3,
+              "chunk_id": "04_compliance#003",
+              "doc_id": "04_compliance",
+              "heading_path": "关联交易与投资限制"
+            },
+            {
+              "index": 4,
+              "chunk_id": "04_compliance#002",
+              "doc_id": "04_compliance",
+              "heading_path": "信息披露"
+            },
+            {
+              "index": 5,
+              "chunk_id": "04_compliance#001",
+              "doc_id": "04_compliance",
+              "heading_path": "募集流程与冷静期"
+            }
+          ],
+          "key_points": [
+            {
+              "point": "三百万元",
+              "hit": false
+            },
+            {
+              "point": "五十万元",
+              "hit": false
+            }
+          ]
+        },
+        {
+          "id": "a02",
+          "query": "单个投资者投资单只私募基金的最低金额是多少？",
+          "should_refuse": false,
+          "predicted_refusal": false,
+          "mode": "extractive",
+          "answer": "根据资料：同时，单个投资者投资于单只私募基金的金额不低于一百万元。 [1]",
+          "citations": [
+            {
+              "index": 1,
+              "chunk_id": "04_compliance#000",
+              "doc_id": "04_compliance",
+              "heading_path": "合格投资者认定"
+            },
+            {
+              "index": 2,
+              "chunk_id": "08_fund_terms#002",
+              "doc_id": "08_fund_terms",
+              "heading_path": "业绩报酬与门槛收益率"
+            },
+            {
+              "index": 3,
+              "chunk_id": "08_fund_terms#004",
+              "doc_id": "08_fund_terms",
+              "heading_path": "投资者保护条款"
+            },
+            {
+              "index": 4,
+              "chunk_id": "04_compliance#003",
+              "doc_id": "04_compliance",
+              "heading_path": "关联交易与投资限制"
+            },
+            {
+              "index": 5,
+              "chunk_id": "08_fund_terms#003",
+              "doc_id": "08_fund_terms",
+              "heading_path": "关键人条款与投委会"
+            }
+          ],
+          "key_points": [
+            {
+              "point": "一百万元",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "id": "a03",
+          "query": "私募基金投资冷静期至少需要多长时间？",
+          "should_refuse": false,
+          "predicted_refusal": false,
+          "mode": "extractive",
+          "answer": "根据资料：基金合同应设置不少于二十四小时的投资冷静期，冷静期满后由募集机构通过回访确认投资者意愿。 [1]",
+          "citations": [
+            {
+              "index": 1,
+              "chunk_id": "04_compliance#001",
+              "doc_id": "04_compliance",
+              "heading_path": "募集流程与冷静期"
+            },
+            {
+              "index": 2,
+              "chunk_id": "08_fund_terms#003",
+              "doc_id": "08_fund_terms",
+              "heading_path": "关键人条款与投委会"
+            },
+            {
+              "index": 3,
+              "chunk_id": "04_compliance#000",
+              "doc_id": "04_compliance",
+              "heading_path": "合格投资者认定"
+            },
+            {
+              "index": 4,
+              "chunk_id": "04_compliance#003",
+              "doc_id": "04_compliance",
+              "heading_path": "关联交易与投资限制"
+            },
+            {
+              "index": 5,
+              "chunk_id": "08_fund_terms#004",
+              "doc_id": "08_fund_terms",
+              "heading_path": "投资者保护条款"
+            }
+          ],
+          "key_points": [
+            {
+              "point": "二十四小时",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "id": "a04",
+          "query": "最大回撤如何计算？",
+          "should_refuse": false,
+          "predicted_refusal": false,
+          "mode": "extractive",
+          "answer": "根据资料：最大回撤衡量样本区间内资产净值从历史高点到随后低点的最大跌幅。 [1]",
+          "citations": [
+            {
+              "index": 1,
+              "chunk_id": "03_risk_metrics#001",
+              "doc_id": "03_risk_metrics",
+              "heading_path": "最大回撤"
+            },
+            {
+              "index": 2,
+              "chunk_id": "03_risk_metrics#003",
+              "doc_id": "03_risk_metrics",
+              "heading_path": "风险调整收益指标"
+            },
+            {
+              "index": 3,
+              "chunk_id": "03_risk_metrics#000",
+              "doc_id": "03_risk_metrics",
+              "heading_path": "收益与波动率"
+            },
+            {
+              "index": 4,
+              "chunk_id": "03_risk_metrics#002",
+              "doc_id": "03_risk_metrics",
+              "heading_path": "VaR 与 CVaR"
+            },
+            {
+              "index": 5,
+              "chunk_id": "02_valuation#004",
+              "doc_id": "02_valuation",
+              "heading_path": "估值复核与敏感性分析"
+            }
+          ],
+          "key_points": [
+            {
+              "point": "滚动最高净值",
+              "hit": false
+            },
+            {
+              "point": "回撤比例",
+              "hit": false
+            }
+          ]
+        },
+        {
+          "id": "a05",
+          "query": "CVaR 是什么指标？",
+          "should_refuse": false,
+          "predicted_refusal": false,
+          "mode": "extractive",
+          "answer": "根据资料：条件在险价值 CVaR 是损失超过 VaR 时的平均损失，也称预期尾部损失，对尾部风险更敏感，且满足次可加性。 [1]",
+          "citations": [
+            {
+              "index": 1,
+              "chunk_id": "03_risk_metrics#002",
+              "doc_id": "03_risk_metrics",
+              "heading_path": "VaR 与 CVaR"
+            },
+            {
+              "index": 2,
+              "chunk_id": "03_risk_metrics#000",
+              "doc_id": "03_risk_metrics",
+              "heading_path": "收益与波动率"
+            },
+            {
+              "index": 3,
+              "chunk_id": "03_risk_metrics#003",
+              "doc_id": "03_risk_metrics",
+              "heading_path": "风险调整收益指标"
+            },
+            {
+              "index": 4,
+              "chunk_id": "03_risk_metrics#004",
+              "doc_id": "03_risk_metrics",
+              "heading_path": "相对指标与集中度"
+            },
+            {
+              "index": 5,
+              "chunk_id": "03_risk_metrics#001",
+              "doc_id": "03_risk_metrics",
+              "heading_path": "最大回撤"
+            }
+          ],
+          "key_points": [
+            {
+              "point": "平均损失",
+              "hit": true
+            },
+            {
+              "point": "VaR",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "id": "a06",
+          "query": "夏普比率的分母是什么？",
+          "should_refuse": false,
+          "predicted_refusal": false,
+          "mode": "extractive",
+          "answer": "根据资料：索提诺比率与夏普比率类似，但分母只使用下行波动率。 [1]",
+          "citations": [
+            {
+              "index": 1,
+              "chunk_id": "03_risk_metrics#003",
+              "doc_id": "03_risk_metrics",
+              "heading_path": "风险调整收益指标"
+            },
+            {
+              "index": 2,
+              "chunk_id": "03_risk_metrics#000",
+              "doc_id": "03_risk_metrics",
+              "heading_path": "收益与波动率"
+            },
+            {
+              "index": 3,
+              "chunk_id": "07_financial_analysis#002",
+              "doc_id": "07_financial_analysis",
+              "heading_path": "盈利能力与费用结构"
+            },
+            {
+              "index": 4,
+              "chunk_id": "07_financial_analysis#000",
+              "doc_id": "07_financial_analysis",
+              "heading_path": "三张表勾稽"
+            },
+            {
+              "index": 5,
+              "chunk_id": "03_risk_metrics#004",
+              "doc_id": "03_risk_metrics",
+              "heading_path": "相对指标与集中度"
+            }
+          ],
+          "key_points": [
+            {
+              "point": "收益波动率",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "id": "a07",
+          "query": "现金流折现法的关键假设包括哪些？",
+          "should_refuse": false,
+          "predicted_refusal": false,
+          "mode": "extractive",
+          "answer": "根据资料：现金流折现法将企业未来自由现金流按加权平均资本成本 WACC 折现。 [1]",
+          "citations": [
+            {
+              "index": 1,
+              "chunk_id": "02_valuation#002",
+              "doc_id": "02_valuation",
+              "heading_path": "现金流折现法"
+            },
+            {
+              "index": 2,
+              "chunk_id": "05_post_invest#002",
+              "doc_id": "05_post_invest",
+              "heading_path": "风险预警"
+            },
+            {
+              "index": 3,
+              "chunk_id": "02_valuation#004",
+              "doc_id": "02_valuation",
+              "heading_path": "估值复核与敏感性分析"
+            },
+            {
+              "index": 4,
+              "chunk_id": "07_financial_analysis#000",
+              "doc_id": "07_financial_analysis",
+              "heading_path": "三张表勾稽"
+            },
+            {
+              "index": 5,
+              "chunk_id": "07_financial_analysis#004",
+              "doc_id": "07_financial_analysis",
+              "heading_path": "EBITDA 调整与异常信号"
+            }
+          ],
+          "key_points": [
+            {
+              "point": "收入增长率",
+              "hit": false
+            },
+            {
+              "point": "毛利率",
+              "hit": false
+            },
+            {
+              "point": "营运资本",
+              "hit": false
+            },
+            {
+              "point": "资本性支出",
+              "hit": false
+            },
+            {
+              "point": "永续增长率",
+              "hit": false
+            }
+          ]
+        },
+        {
+          "id": "a08",
+          "query": "DCF 敏感性分析至少覆盖哪两个变量？",
+          "should_refuse": false,
+          "predicted_refusal": false,
+          "mode": "extractive",
+          "answer": "根据资料：敏感性分析应至少覆盖 WACC 与永续增长率两个变量，展示估值区间对假设变化的敏感程度。 [1]",
+          "citations": [
+            {
+              "index": 1,
+              "chunk_id": "02_valuation#002",
+              "doc_id": "02_valuation",
+              "heading_path": "现金流折现法"
+            },
+            {
+              "index": 2,
+              "chunk_id": "02_valuation#004",
+              "doc_id": "02_valuation",
+              "heading_path": "估值复核与敏感性分析"
+            },
+            {
+              "index": 3,
+              "chunk_id": "05_post_invest#001",
+              "doc_id": "05_post_invest",
+              "heading_path": "经营监控"
+            },
+            {
+              "index": 4,
+              "chunk_id": "07_financial_analysis#003",
+              "doc_id": "07_financial_analysis",
+              "heading_path": "现金流与营运资本"
+            },
+            {
+              "index": 5,
+              "chunk_id": "07_financial_analysis#000",
+              "doc_id": "07_financial_analysis",
+              "heading_path": "三张表勾稽"
+            }
+          ],
+          "key_points": [
+            {
+              "point": "WACC",
+              "hit": true
+            },
+            {
+              "point": "永续增长率",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "id": "a09",
+          "query": "基金管理费常见计提基数有哪些？",
+          "should_refuse": false,
+          "predicted_refusal": false,
+          "mode": "extractive",
+          "answer": "根据资料：管理费是基金按约定费率向管理人支付的日常管理报酬，常见计提基数为基金认缴规模、实缴规模或投资成本，投资期与退出期的费率可能不同。 [1]",
+          "citations": [
+            {
+              "index": 1,
+              "chunk_id": "08_fund_terms#001",
+              "doc_id": "08_fund_terms",
+              "heading_path": "管理费"
+            },
+            {
+              "index": 2,
+              "chunk_id": "08_fund_terms#002",
+              "doc_id": "08_fund_terms",
+              "heading_path": "业绩报酬与门槛收益率"
+            },
+            {
+              "index": 3,
+              "chunk_id": "08_fund_terms#004",
+              "doc_id": "08_fund_terms",
+              "heading_path": "投资者保护条款"
+            },
+            {
+              "index": 4,
+              "chunk_id": "07_financial_analysis#002",
+              "doc_id": "07_financial_analysis",
+              "heading_path": "盈利能力与费用结构"
+            },
+            {
+              "index": 5,
+              "chunk_id": "08_fund_terms#000",
+              "doc_id": "08_fund_terms",
+              "heading_path": "基金存续期与出资安排"
+            }
+          ],
+          "key_points": [
+            {
+              "point": "认缴规模",
+              "hit": true
+            },
+            {
+              "point": "实缴规模",
+              "hit": true
+            },
+            {
+              "point": "投资成本",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "id": "a10",
+          "query": "私募基金业绩报酬的门槛收益率常见是多少？",
+          "should_refuse": false,
+          "predicted_refusal": false,
+          "mode": "extractive",
+          "answer": "根据资料：门槛收益率是计算业绩报酬前要求投资者先达到的最低年化回报，常见为百分之八。 [1]",
+          "citations": [
+            {
+              "index": 1,
+              "chunk_id": "08_fund_terms#002",
+              "doc_id": "08_fund_terms",
+              "heading_path": "业绩报酬与门槛收益率"
+            },
+            {
+              "index": 2,
+              "chunk_id": "08_fund_terms#001",
+              "doc_id": "08_fund_terms",
+              "heading_path": "管理费"
+            },
+            {
+              "index": 3,
+              "chunk_id": "08_fund_terms#004",
+              "doc_id": "08_fund_terms",
+              "heading_path": "投资者保护条款"
+            },
+            {
+              "index": 4,
+              "chunk_id": "04_compliance#002",
+              "doc_id": "04_compliance",
+              "heading_path": "信息披露"
+            },
+            {
+              "index": 5,
+              "chunk_id": "04_compliance#000",
+              "doc_id": "04_compliance",
+              "heading_path": "合格投资者认定"
+            }
+          ],
+          "key_points": [
+            {
+              "point": "百分之八",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "id": "a11",
+          "query": "业绩报酬中的高水位线有什么作用？",
+          "should_refuse": false,
+          "predicted_refusal": false,
+          "mode": "extractive",
+          "answer": "根据资料：高水位线是指只有基金净值超过历史最高净值以上部分，才能再次计提业绩报酬，避免对同一部分收益重复收费。 [1]",
+          "citations": [
+            {
+              "index": 1,
+              "chunk_id": "08_fund_terms#002",
+              "doc_id": "08_fund_terms",
+              "heading_path": "业绩报酬与门槛收益率"
+            },
+            {
+              "index": 2,
+              "chunk_id": "08_fund_terms#001",
+              "doc_id": "08_fund_terms",
+              "heading_path": "管理费"
+            },
+            {
+              "index": 3,
+              "chunk_id": "05_post_invest#003",
+              "doc_id": "05_post_invest",
+              "heading_path": "增值服务"
+            },
+            {
+              "index": 4,
+              "chunk_id": "06_industry_research#004",
+              "doc_id": "06_industry_research",
+              "heading_path": "竞争格局分析"
+            },
+            {
+              "index": 5,
+              "chunk_id": "05_post_invest#002",
+              "doc_id": "05_post_invest",
+              "heading_path": "风险预警"
+            }
+          ],
+          "key_points": [
+            {
+              "point": "历史最高净值",
+              "hit": true
+            },
+            {
+              "point": "重复收费",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "id": "a12",
+          "query": "自由现金流如何计算？",
+          "should_refuse": false,
+          "predicted_refusal": false,
+          "mode": "extractive",
+          "answer": "根据资料：自由现金流等于经营活动现金流减去资本性支出。 [1]",
+          "citations": [
+            {
+              "index": 1,
+              "chunk_id": "07_financial_analysis#003",
+              "doc_id": "07_financial_analysis",
+              "heading_path": "现金流与营运资本"
+            },
+            {
+              "index": 2,
+              "chunk_id": "02_valuation#002",
+              "doc_id": "02_valuation",
+              "heading_path": "现金流折现法"
+            },
+            {
+              "index": 3,
+              "chunk_id": "07_financial_analysis#000",
+              "doc_id": "07_financial_analysis",
+              "heading_path": "三张表勾稽"
+            },
+            {
+              "index": 4,
+              "chunk_id": "07_financial_analysis#004",
+              "doc_id": "07_financial_analysis",
+              "heading_path": "EBITDA 调整与异常信号"
+            },
+            {
+              "index": 5,
+              "chunk_id": "05_post_invest#002",
+              "doc_id": "05_post_invest",
+              "heading_path": "风险预警"
+            }
+          ],
+          "key_points": [
+            {
+              "point": "经营活动现金流",
+              "hit": true
+            },
+            {
+              "point": "资本性支出",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "id": "a13",
+          "query": "EBITDA 常见调整项有哪些？",
+          "should_refuse": false,
+          "predicted_refusal": false,
+          "mode": "extractive",
+          "answer": "根据资料：EBITDA 是非会计准则指标，常见调整项包括股份支付、重组费用、资产处置损益、租金和一次性政府补助。 [1]",
+          "citations": [
+            {
+              "index": 1,
+              "chunk_id": "07_financial_analysis#004",
+              "doc_id": "07_financial_analysis",
+              "heading_path": "EBITDA 调整与异常信号"
+            },
+            {
+              "index": 2,
+              "chunk_id": "03_risk_metrics#003",
+              "doc_id": "03_risk_metrics",
+              "heading_path": "风险调整收益指标"
+            },
+            {
+              "index": 3,
+              "chunk_id": "08_fund_terms#001",
+              "doc_id": "08_fund_terms",
+              "heading_path": "管理费"
+            },
+            {
+              "index": 4,
+              "chunk_id": "02_valuation#000",
+              "doc_id": "02_valuation",
+              "heading_path": "可比公司法"
+            },
+            {
+              "index": 5,
+              "chunk_id": "02_valuation#004",
+              "doc_id": "02_valuation",
+              "heading_path": "估值复核与敏感性分析"
+            }
+          ],
+          "key_points": [
+            {
+              "point": "股份支付",
+              "hit": true
+            },
+            {
+              "point": "重组费用",
+              "hit": true
+            },
+            {
+              "point": "资产处置",
+              "hit": true
+            },
+            {
+              "point": "政府补助",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "id": "a14",
+          "query": "投后经营监控至少多久收集一次经营数据？",
+          "should_refuse": false,
+          "predicted_refusal": false,
+          "mode": "extractive",
+          "answer": "根据资料：项目组至少每月收集标的公司的经营数据，包括收入、毛利率、订单、客户数、员工人数、现金余额和月度现金消耗。 [1]",
+          "citations": [
+            {
+              "index": 1,
+              "chunk_id": "05_post_invest#001",
+              "doc_id": "05_post_invest",
+              "heading_path": "经营监控"
+            },
+            {
+              "index": 2,
+              "chunk_id": "06_industry_research#003",
+              "doc_id": "06_industry_research",
+              "heading_path": "数据来源与访谈"
+            },
+            {
+              "index": 3,
+              "chunk_id": "05_post_invest#003",
+              "doc_id": "05_post_invest",
+              "heading_path": "增值服务"
+            },
+            {
+              "index": 4,
+              "chunk_id": "05_post_invest#002",
+              "doc_id": "05_post_invest",
+              "heading_path": "风险预警"
+            },
+            {
+              "index": 5,
+              "chunk_id": "05_post_invest#000",
+              "doc_id": "05_post_invest",
+              "heading_path": "治理参与"
+            }
+          ],
+          "key_points": [
+            {
+              "point": "每月",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "id": "a15",
+          "query": "私募股权项目的退出路径主要有哪些？",
+          "should_refuse": false,
+          "predicted_refusal": false,
+          "mode": "extractive",
+          "answer": "根据资料：私募股权项目的退出路径主要包括首次公开发行、并购出售、股权转让、原股东回购和清算。 [1]",
+          "citations": [
+            {
+              "index": 1,
+              "chunk_id": "05_post_invest#004",
+              "doc_id": "05_post_invest",
+              "heading_path": "退出管理"
+            },
+            {
+              "index": 2,
+              "chunk_id": "08_fund_terms#000",
+              "doc_id": "08_fund_terms",
+              "heading_path": "基金存续期与出资安排"
+            },
+            {
+              "index": 3,
+              "chunk_id": "01_dd_process#004",
+              "doc_id": "01_dd_process",
+              "heading_path": "投决会与底稿归档"
+            },
+            {
+              "index": 4,
+              "chunk_id": "08_fund_terms#004",
+              "doc_id": "08_fund_terms",
+              "heading_path": "投资者保护条款"
+            },
+            {
+              "index": 5,
+              "chunk_id": "08_fund_terms#001",
+              "doc_id": "08_fund_terms",
+              "heading_path": "管理费"
+            }
+          ],
+          "key_points": [
+            {
+              "point": "首次公开发行",
+              "hit": true
+            },
+            {
+              "point": "并购出售",
+              "hit": true
+            },
+            {
+              "point": "股权转让",
+              "hit": true
+            },
+            {
+              "point": "回购",
+              "hit": true
+            },
+            {
+              "point": "清算",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "id": "a16",
+          "query": "管理人需要履行哪些反洗钱义务？",
+          "should_refuse": false,
+          "predicted_refusal": false,
+          "mode": "extractive",
+          "answer": "根据资料：管理人应履行客户身份识别、可疑交易报告和资料保存等反洗钱义务。 [1]",
+          "citations": [
+            {
+              "index": 1,
+              "chunk_id": "04_compliance#004",
+              "doc_id": "04_compliance",
+              "heading_path": "反洗钱与合规记录"
+            },
+            {
+              "index": 2,
+              "chunk_id": "04_compliance#003",
+              "doc_id": "04_compliance",
+              "heading_path": "关联交易与投资限制"
+            },
+            {
+              "index": 3,
+              "chunk_id": "08_fund_terms#001",
+              "doc_id": "08_fund_terms",
+              "heading_path": "管理费"
+            },
+            {
+              "index": 4,
+              "chunk_id": "08_fund_terms#004",
+              "doc_id": "08_fund_terms",
+              "heading_path": "投资者保护条款"
+            },
+            {
+              "index": 5,
+              "chunk_id": "08_fund_terms#002",
+              "doc_id": "08_fund_terms",
+              "heading_path": "业绩报酬与门槛收益率"
+            }
+          ],
+          "key_points": [
+            {
+              "point": "客户身份识别",
+              "hit": true
+            },
+            {
+              "point": "可疑交易报告",
+              "hit": true
+            },
+            {
+              "point": "资料保存",
+              "hit": true
+            }
+          ]
+        },
+        {
+          "id": "r01",
+          "query": "docrag 的 HTTP 服务默认端口是多少？",
+          "should_refuse": true,
+          "predicted_refusal": false,
+          "mode": "extractive",
+          "answer": "根据资料：投资方可在战略规划、后续融资、人才招聘、客户与供应链对接、公司治理和资本运作等方面为被投企业提供增值服务。 [1]",
+          "citations": [
+            {
+              "index": 1,
+              "chunk_id": "05_post_invest#003",
+              "doc_id": "05_post_invest",
+              "heading_path": "增值服务"
+            },
+            {
+              "index": 2,
+              "chunk_id": "06_industry_research#002",
+              "doc_id": "06_industry_research",
+              "heading_path": "产业链拆解"
+            },
+            {
+              "index": 3,
+              "chunk_id": "06_industry_research#001",
+              "doc_id": "06_industry_research",
+              "heading_path": "市场规模测算"
+            },
+            {
+              "index": 4,
+              "chunk_id": "03_risk_metrics#003",
+              "doc_id": "03_risk_metrics",
+              "heading_path": "风险调整收益指标"
+            },
+            {
+              "index": 5,
+              "chunk_id": "08_fund_terms#004",
+              "doc_id": "08_fund_terms",
+              "heading_path": "投资者保护条款"
+            }
+          ],
+          "key_points": []
+        },
+        {
+          "id": "r02",
+          "query": "基金管理人业绩报酬的具体计提比例是多少？",
+          "should_refuse": true,
+          "predicted_refusal": false,
+          "mode": "extractive",
+          "answer": "根据资料：业绩报酬在基金实现收益后按约定比例支付给管理人。 [1]",
+          "citations": [
+            {
+              "index": 1,
+              "chunk_id": "08_fund_terms#002",
+              "doc_id": "08_fund_terms",
+              "heading_path": "业绩报酬与门槛收益率"
+            },
+            {
+              "index": 2,
+              "chunk_id": "08_fund_terms#001",
+              "doc_id": "08_fund_terms",
+              "heading_path": "管理费"
+            },
+            {
+              "index": 3,
+              "chunk_id": "04_compliance#003",
+              "doc_id": "04_compliance",
+              "heading_path": "关联交易与投资限制"
+            },
+            {
+              "index": 4,
+              "chunk_id": "04_compliance#002",
+              "doc_id": "04_compliance",
+              "heading_path": "信息披露"
+            },
+            {
+              "index": 5,
+              "chunk_id": "08_fund_terms#000",
+              "doc_id": "08_fund_terms",
+              "heading_path": "基金存续期与出资安排"
+            }
+          ],
+          "key_points": []
+        },
+        {
+          "id": "r03",
+          "query": "特斯拉 2025 年在中国市场的销量是多少？",
+          "should_refuse": true,
+          "predicted_refusal": false,
+          "mode": "extractive",
+          "answer": "根据资料：市场规模可以用总额法或渗透率法测算。 [1]",
+          "citations": [
+            {
+              "index": 1,
+              "chunk_id": "06_industry_research#001",
+              "doc_id": "06_industry_research",
+              "heading_path": "市场规模测算"
+            },
+            {
+              "index": 2,
+              "chunk_id": "03_risk_metrics#004",
+              "doc_id": "03_risk_metrics",
+              "heading_path": "相对指标与集中度"
+            },
+            {
+              "index": 3,
+              "chunk_id": "02_valuation#001",
+              "doc_id": "02_valuation",
+              "heading_path": "可比交易法"
+            },
+            {
+              "index": 4,
+              "chunk_id": "06_industry_research#003",
+              "doc_id": "06_industry_research",
+              "heading_path": "数据来源与访谈"
+            },
+            {
+              "index": 5,
+              "chunk_id": "06_industry_research#004",
+              "doc_id": "06_industry_research",
+              "heading_path": "竞争格局分析"
+            }
+          ],
+          "key_points": []
+        },
+        {
+          "id": "r04",
+          "query": "私募基金合同允许的最大杠杆倍数是多少？",
+          "should_refuse": true,
+          "predicted_refusal": false,
+          "mode": "extractive",
+          "answer": "根据资料：私募基金应按照基金合同约定向投资者披露季度和年度报告，内容涵盖基金净值、投资组合、收益分配和费用支出。 [2]",
+          "citations": [
+            {
+              "index": 1,
+              "chunk_id": "04_compliance#003",
+              "doc_id": "04_compliance",
+              "heading_path": "关联交易与投资限制"
+            },
+            {
+              "index": 2,
+              "chunk_id": "04_compliance#002",
+              "doc_id": "04_compliance",
+              "heading_path": "信息披露"
+            },
+            {
+              "index": 3,
+              "chunk_id": "04_compliance#001",
+              "doc_id": "04_compliance",
+              "heading_path": "募集流程与冷静期"
+            },
+            {
+              "index": 4,
+              "chunk_id": "08_fund_terms#000",
+              "doc_id": "08_fund_terms",
+              "heading_path": "基金存续期与出资安排"
+            },
+            {
+              "index": 5,
+              "chunk_id": "08_fund_terms#003",
+              "doc_id": "08_fund_terms",
+              "heading_path": "关键人条款与投委会"
+            }
+          ],
+          "key_points": []
+        }
+      ]
+    }
+  },
+  "config": {
+    "embedder": "hash",
+    "reranker": "lexical",
+    "device": "auto",
+    "index_backend": "numpy",
+    "answer_mode": "extractive",
+    "llm_model": null
+  }
+}

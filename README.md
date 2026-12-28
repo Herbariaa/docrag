@@ -35,6 +35,9 @@ docrag ask --corpus data/corpus "最大回撤如何计算？"
 docrag eval --eval-set data/eval_set.jsonl       --output eval/results_standard.json
 docrag eval --eval-set data/eval_set_hard.jsonl  --output eval/results_hard.json
 
+# 答案级评测（离线抽取式基线；也可用 --mode llm / both）
+docrag eval-answers --mode extractive --output eval/results_answer_extractive.json
+
 # 运行测试
 pytest
 ```
@@ -123,11 +126,12 @@ docrag/
   llm.py            OpenAI 兼容客户端（标准库 urllib）
   pipeline.py       检索 → 引用 → 回答（含失败降级）
   evaluation.py     qrels 加载、Recall@K / MRR、各基线对比
+  answer_evaluation.py  答案级评测：要点召回、引用正确率、拒答准确率/精确率/召回率、忠实度
   api.py            FastAPI 应用工厂
-  __main__.py       docrag ask / docrag eval
-data/               示例语料（8 篇）与两套评测查询
+  __main__.py       docrag ask / docrag eval / docrag eval-answers
+data/               示例语料（8 篇）、检索评测查询与答案级评测集
 eval/               已记录的结果 JSON
-tests/              16 个单元/接口测试
+tests/              25 个单元/接口测试
 ```
 
 ## 评测结果
@@ -159,6 +163,44 @@ tests/              16 个单元/接口测试
 3. 在 12 条改写查询上，重排使 hybrid 的 Recall@3 从 0.8333 提高到 0.9167（多命中 1 条），MRR 从 0.7500 变为 0.7569，平均检索耗时从 0.080 ms 增加到 1.288 ms。样本量较小，这一差异仅作参考。
 
 复现命令：`docrag eval --eval-set data/eval_set_hard.jsonl`。原始数值见 [`eval/results_hard.json`](eval/results_hard.json) 与 [`eval/results_standard.json`](eval/results_standard.json)。
+
+## 答案级评测
+
+检索指标（Recall@K / MRR）只衡量“找没找到材料”，不衡量最终回答。`docrag eval-answers` 在这个示例语料上进一步检查答案本身：
+
+- **要点召回（key-point recall）**：预设必需要点（支持 `|` 分隔同义写法），逐条检查回答是否覆盖；回答级分数为命中要点数 / 要点总数。
+- **引用正确率（citation accuracy）**：每个回答必须至少有一个“引用标记 ↔ `citations` 列表下标”一致，且至少一个被引用 chunk 的 `doc_id` 与 `heading_path` 落在该题标注的 evidence 内。
+- **拒答准确率（refusal accuracy）**：回答是否使用无答案模式或明确的拒答措辞；同时报告精确率、召回率以及 TP/TN/FP/FN。
+- **忠实度（faithfulness）**：把回答切成句子并去掉引用标记，句子中的有效 token 若至少 60% 出现在该回答引用的 chunk 原文中，则视为有引用支撑；无引用标记的陈述计为不忠实。
+
+评测集 [`data/answer_eval_set.jsonl`](data/answer_eval_set.jsonl) 共 20 题：16 道有据可答（a01–a16）+ 4 道应在资料不足时拒答的诱饵题（r01–r04），有据题共 37 个要点。behavior 标签是人工设定的期望，要与模型实际输出分开看。
+
+**离线抽取式基线**（`hash` embedding + `numpy` 索引 + `lexical` rerank；环境同上）：
+
+| 指标 | 结果 |
+| --- | ---: |
+| 要点召回 | 28 / 37 = 0.7568 |
+| 引用正确率 | 16 / 20 = 0.8000 |
+| 拒答准确率 | 16 / 20 = 0.8000 |
+| 拒答精确率 / 召回率 | 0.0000 / 0.0000 |
+| 拒答混淆矩阵 | TP=0, TN=16, FP=0, FN=4 |
+| 忠实度 | 20 / 20 = 1.0000 |
+| 平均端到端延迟 | 1.12 ms |
+
+这个结果暴露了两件事，而不是给基线“打高分”：第一，抽取式回答只摘取首位句，a01/a04/a07 等需要第二、第三句要点的长答案召回不足；第二，词面检索总能返回某个相似 chunk，从未触发 no-answer，所以 4 道诱饵题全部漏拒答（召回率 0）。忠实度 1.0 只说明“抽出来的句子确实来自被引用的 chunk”，不代表答案完整或引用选对了段落——这正是分开报告引用正确率与要点召回的原因。
+
+原始结果见 [`eval/results_answer_extractive.json`](eval/results_answer_extractive.json)。若要用 LLM 生成式回答跑同一套答案级指标，配置 OpenAI 兼容端点后：
+
+```bash
+export DOCRAG_LLM_BASE_URL="https://your-endpoint/v1"
+export DOCRAG_LLM_MODEL="your-model"
+# 可选：DOCRAG_LLM_API_KEY、DOCRAG_LLM_TIMEOUT（默认 60 秒）
+docrag eval-answers --mode llm --output eval/results_answer_llm.json
+# 同一索引、同一批题上并排跑抽取式与 LLM
+docrag eval-answers --mode both --output eval/results_answer_both.json
+```
+
+LLM 模式会如实记录模型名；没有真实模型结果时仓库不预填虚构数字。该评测集只覆盖 8 篇合成文档，规模小，适合回归与消融，不足以给出统计显著结论。
 
 ## 可选：BGE 语义向量与 cross-encoder 重排
 
@@ -226,15 +268,15 @@ docrag eval --eval-set data/eval_set_hard.jsonl \
 - 默认向量通道使用 `HashingEmbedder`：中文 bigram 与英文词的 TF-IDF 符号哈希，2048 维、L2 归一化。它的目的是让混合检索和评测流程在没有 GPU、没有模型下载、没有 API Key 的环境下也能完整运行。替换成其他 embedding 时，实现相同的 `fit / embed / embed_query` 即可。
 - 分块默认 `max_chars=420, overlap=60`。标题层级作为语义边界，超长章节按句切分，并携带上一窗口的尾部整句作为重叠。
 - `LexicalReranker` 是基线重排器，不等同于 cross-encoder。它的分数由词项覆盖率（0.42）、bigram 覆盖率（0.28）、标题覆盖率（0.18）和精确短语命中（0.12）组成，在纯同义改写上效果有限。
-- 未实现：OCR 与版面解析、Milvus / 持久化向量库、多租户与鉴权、流式输出、并发压测、答案级评测；FAISS 后端已作为可选依赖提供。
+- 未实现：OCR 与版面解析、Milvus / 持久化向量库、多租户与鉴权、流式输出、并发压测；FAISS 后端已作为可选依赖提供。答案级评测已提供离线抽取式基线，LLM 模式的指标需配置真实端点后自行运行。
 
 ## Roadmap
 
 - [x] 接入 BGE embedding 与 bge-reranker，在现有评测集上完成 A/B 对比（v0.2.0）
 - [x] FAISS 索引适配（可选依赖，v0.3.0）
+- [x] 答案级评测：引用正确率、拒答率、忠实度（v0.4.0）
 - [ ] Milvus 索引适配与 JSON 持久化
 - [ ] PDF 版面解析接入，将图表单独归档为可检索单元
-- [ ] 答案级评测：引用正确率、拒答率、忠实度
 
 ## License
 

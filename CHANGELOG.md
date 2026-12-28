@@ -2,8 +2,22 @@
 
 ## Unreleased
 
-- [ ] Answer-level evaluation: citation correctness, refusal rate and faithfulness (#3)
 - [ ] Milvus index adapter and JSON persistence (#4)
+
+## v0.4.0 — 2026-12-29
+
+### Added
+
+- Answer-level evaluation module `docrag/answer_evaluation.py` with `docrag eval-answers` CLI and `--mode extractive | llm | both`.
+- Metrics: key-point recall, citation accuracy, refusal accuracy / precision / recall, confusion matrix and claim-level faithfulness.
+- Synthetic answer evaluation set `data/answer_eval_set.jsonl`: 20 queries (16 answerable with 37 required points + 4 refusal traps), with JSONL validation.
+- Recorded offline baseline `eval/results_answer_extractive.json` and end-to-end tests (`tests/test_answer_evaluation.py`).
+
+### Results (offline extractive baseline)
+
+- Key-point recall 28/37 = 0.7568; citation accuracy 16/20 = 0.8000; faithfulness 20/20 = 1.0000.
+- Refusal accuracy 16/20 = 0.8000 with recall 0 (all 4 traps answered), showing lexical retrieval never triggers no-answer.
+- These are regression baselines on 8 synthetic documents, not statistically conclusive benchmarks.
 
 ## v0.3.0 — 2026-12-27
 

@@ -7,8 +7,10 @@ import json
 import sys
 from pathlib import Path
 
+from .answer_evaluation import evaluate_answers, load_answer_eval_set
 from .evaluation import evaluate_pipeline, load_eval_set
 from .index import LexicalReranker
+from .llm import OpenAICompatibleLLM
 from .loaders import load_corpus
 from .pipeline import RagPipeline
 
@@ -79,6 +81,18 @@ def main(argv: list[str] | None = None) -> int:
     evaluate.add_argument("--device", default=None, help="torch device, e.g. mps / cpu / cuda")
     evaluate.add_argument("--index-backend", choices=["numpy", "faiss"], default="numpy")
 
+    answer_eval = sub.add_parser(
+        "eval-answers", help="run the answer-level evaluation suite (citations, refusal, faithfulness)"
+    )
+    answer_eval.add_argument("--corpus", default="data/corpus")
+    answer_eval.add_argument("--eval-set", default="data/answer_eval_set.jsonl")
+    answer_eval.add_argument("--output", default="")
+    answer_eval.add_argument("--mode", choices=["extractive", "llm", "both"], default="extractive")
+    answer_eval.add_argument("--embedder", choices=list(_EMBEDDER_MODELS), default="hash")
+    answer_eval.add_argument("--reranker", choices=list(_RERANKER_MODELS), default="lexical")
+    answer_eval.add_argument("--device", default=None, help="torch device, e.g. mps / cpu / cuda")
+    answer_eval.add_argument("--index-backend", choices=["numpy", "faiss"], default="numpy")
+
     args = parser.parse_args(argv)
     pipeline = _build_pipeline(
         args.corpus,
@@ -103,6 +117,38 @@ def main(argv: list[str] | None = None) -> int:
             for citation in result.citations:
                 heading = f" · {citation.heading_path}" if citation.heading_path else ""
                 print(f"[{citation.index}] {citation.title}{heading} ({citation.chunk_id})")
+        return 0
+
+    if args.command == "eval-answers":
+        llm = OpenAICompatibleLLM.from_env() if args.mode in {"llm", "both"} else None
+        if args.mode in {"llm", "both"} and llm is None:
+            print(
+                "LLM 模式需要设置 DOCRAG_LLM_BASE_URL 与 DOCRAG_LLM_MODEL；"
+                "离线抽取式基线请使用 --mode extractive。",
+                file=sys.stderr,
+            )
+            return 2
+        pipeline.llm = llm
+        samples = load_answer_eval_set(args.eval_set)
+        modes = ("extractive", "llm") if args.mode == "both" else (args.mode,)
+        report = evaluate_answers(
+            pipeline,
+            samples,
+            modes=modes,
+            meta={
+                "embedder": args.embedder,
+                "reranker": args.reranker,
+                "device": args.device or "auto",
+                "index_backend": args.index_backend,
+                "answer_mode": args.mode,
+                "llm_model": getattr(llm, "model", None),
+            },
+        )
+        text = json.dumps(report, ensure_ascii=False, indent=2)
+        print(text)
+        if args.output:
+            Path(args.output).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.output).write_text(text + "\n", encoding="utf-8")
         return 0
 
     rows = load_eval_set(args.eval_set)
