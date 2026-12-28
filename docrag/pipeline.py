@@ -157,18 +157,27 @@ class RagPipeline:
 
     # ----------------------------------------------------------------- answer
     def _citations(self, hits: list[SearchHit]) -> list[Citation]:
-        return [
-            Citation(
-                index=rank,
-                chunk_id=hit.chunk_id,
-                doc_id=hit.doc_id,
-                title=hit.title,
-                heading_path=hit.heading_path,
-                score=hit.score if hit.rerank_score is None else hit.rerank_score,
-                text=hit.text,
+        citations: list[Citation] = []
+        for rank, hit in enumerate(hits, start=1):
+            metadata = hit.metadata or {}
+            bbox = metadata.get("bbox")
+            page = metadata.get("page")
+            citations.append(
+                Citation(
+                    index=rank,
+                    chunk_id=hit.chunk_id,
+                    doc_id=hit.doc_id,
+                    title=hit.title,
+                    heading_path=hit.heading_path,
+                    score=hit.score if hit.rerank_score is None else hit.rerank_score,
+                    text=hit.text,
+                    page=page if isinstance(page, int) else None,
+                    bbox=[float(v) for v in bbox] if isinstance(bbox, (list, tuple)) and len(bbox) == 4 else None,
+                    block_type=metadata.get("block_type"),
+                    caption=metadata.get("caption"),
+                )
             )
-            for rank, hit in enumerate(hits, start=1)
-        ]
+        return citations
 
     def _extractive_answer(self, query: str, hits: list[SearchHit]) -> str:
         query_tokens = set(tokenize(query))
@@ -209,7 +218,9 @@ class RagPipeline:
         if use_llm and self.llm is not None:
             try:
                 context = "\n\n".join(
-                    f"[{c.index}] 《{c.title}》 {c.heading_path}\n{c.text}" for c in citations
+                    f"[{c.index}] 《{c.title}》 {c.heading_path}"
+                    f"{f' (第{c.page}页)' if c.page is not None else ''}\n{c.text}"
+                    for c in citations
                 )
                 user = f"资料：\n{context}\n\n问题：{query}\n\n请依据资料作答，并用 [编号] 标注引用。"
                 text = self.llm.generate(system=_SYSTEM_PROMPT, user=user)
